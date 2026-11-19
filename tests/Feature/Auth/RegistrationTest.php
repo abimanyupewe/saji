@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\Role;
 use Laravel\Fortify\Features;
 
 beforeEach(function () {
@@ -22,4 +23,11 @@ test('new users can register', function () {
 
     $this->assertAuthenticated();
     $response->assertRedirect(route('dashboard', absolute: false));
+    $cashierRole = Role::where('name', 'Cashier')->firstOrFail();
+
+    $this->assertDatabaseHas('users', [
+        'email' => 'test@example.com',
+        'is_active' => true,
+        'role_id' => $cashierRole->id,
+    ]);
 });
