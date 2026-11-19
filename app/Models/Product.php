@@ -20,16 +20,25 @@ class Product extends Model
         return ['price' => 'decimal:2', 'is_active' => 'boolean'];
     }
 
+    /**
+     * @return BelongsTo<Branch, $this>
+     */
     public function branch(): BelongsTo
     {
         return $this->belongsTo(Branch::class);
     }
 
+    /**
+     * @return BelongsTo<Category, $this>
+     */
     public function category(): BelongsTo
     {
         return $this->belongsTo(Category::class);
     }
 
+    /**
+     * @return HasMany<TransactionItem, $this>
+     */
     public function transactionItems(): HasMany
     {
         return $this->hasMany(TransactionItem::class);

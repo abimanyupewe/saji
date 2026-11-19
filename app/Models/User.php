@@ -52,16 +52,25 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
         ];
     }
 
+    /**
+     * @return BelongsTo<Role, $this>
+     */
     public function role(): BelongsTo
     {
         return $this->belongsTo(Role::class);
     }
 
+    /**
+     * @return BelongsToMany<Branch, $this>
+     */
     public function branches(): BelongsToMany
     {
         return $this->belongsToMany(Branch::class)->withTimestamps();
     }
 
+    /**
+     * @return HasMany<Transaction, $this>
+     */
     public function transactions(): HasMany
     {
         return $this->hasMany(Transaction::class);
@@ -73,7 +82,19 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
             return false;
         }
 
-        return $this->hasRole('Owner') || $this->branches()->whereKey($branch)->exists();
+        return $this->isOwner() || $this->branches()->whereKey($branch)->exists();
+    }
+
+    public function canManageBranch(Branch $branch): bool
+    {
+        return $this->is_active
+            && $this->hasRole('Owner', 'Admin')
+            && $this->canAccessBranch($branch);
+    }
+
+    public function isOwner(): bool
+    {
+        return $this->hasRole('Owner');
     }
 
     public function hasRole(string ...$roles): bool

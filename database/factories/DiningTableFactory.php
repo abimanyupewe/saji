@@ -20,7 +20,7 @@ class DiningTableFactory extends Factory
     {
         return [
             'branch_id' => Branch::factory(),
-            'name' => fake()->bothify('Table ##'),
+            'name' => fake()->unique()->bothify('Table ####-??'),
             'status' => 'available',
         ];
     }

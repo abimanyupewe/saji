@@ -4,6 +4,7 @@ namespace App\Http\Requests;
 
 use App\Models\Branch;
 use App\Models\Transaction;
+use App\Services\CheckoutData;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -42,5 +43,32 @@ class StoreTransactionRequest extends FormRequest
             'items.*.quantity' => ['required', 'integer', 'min:1', 'max:1000'],
             'amount_received' => ['required', 'regex:/^\\d+(?:\\.\\d{1,2})?$/', 'max:13'],
         ];
+    }
+
+    public function checkoutData(): CheckoutData
+    {
+        $data = $this->validated();
+        $rawItems = $data['items'] ?? [];
+        $items = [];
+
+        if (is_array($rawItems)) {
+            foreach ($rawItems as $item) {
+                if (! is_array($item)) {
+                    continue;
+                }
+
+                $items[] = [
+                    'product_id' => (int) $item['product_id'],
+                    'quantity' => (int) $item['quantity'],
+                ];
+            }
+        }
+
+        return new CheckoutData(
+            orderType: (string) $data['order_type'],
+            tableId: isset($data['table_id']) ? (int) $data['table_id'] : null,
+            items: $items,
+            amountReceived: (string) $data['amount_received'],
+        );
     }
 }

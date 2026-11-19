@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Database\Factories\TransactionFactory;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -21,26 +22,64 @@ class Transaction extends Model
         return ['subtotal' => 'decimal:2', 'total' => 'decimal:2'];
     }
 
+    /**
+     * @param  Builder<Transaction>  $query
+     * @return Builder<Transaction>
+     */
+    public function scopeAccessibleBy(Builder $query, User $user): Builder
+    {
+        if ($user->isOwner()) {
+            return $query;
+        }
+
+        if ($user->hasRole('Admin')) {
+            return $query->whereIn('branch_id', $user->branches()->select('branches.id')->getQuery());
+        }
+
+        if ($user->hasRole('Cashier')) {
+            return $query
+                ->where('user_id', $user->id)
+                ->whereIn('branch_id', $user->branches()->select('branches.id')->getQuery());
+        }
+
+        return $query->whereRaw('1 = 0');
+    }
+
+    /**
+     * @return BelongsTo<Branch, $this>
+     */
     public function branch(): BelongsTo
     {
         return $this->belongsTo(Branch::class);
     }
 
+    /**
+     * @return BelongsTo<User, $this>
+     */
     public function cashier(): BelongsTo
     {
         return $this->belongsTo(User::class, 'user_id');
     }
 
+    /**
+     * @return BelongsTo<DiningTable, $this>
+     */
     public function diningTable(): BelongsTo
     {
         return $this->belongsTo(DiningTable::class, 'table_id');
     }
 
+    /**
+     * @return HasMany<TransactionItem, $this>
+     */
     public function items(): HasMany
     {
         return $this->hasMany(TransactionItem::class);
     }
 
+    /**
+     * @return HasOne<Payment, $this>
+     */
     public function payment(): HasOne
     {
         return $this->hasOne(Payment::class);

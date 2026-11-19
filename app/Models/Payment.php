@@ -19,6 +19,9 @@ class Payment extends Model
         return ['amount_received' => 'decimal:2', 'change_amount' => 'decimal:2', 'paid_at' => 'datetime'];
     }
 
+    /**
+     * @return BelongsTo<Transaction, $this>
+     */
     public function transaction(): BelongsTo
     {
         return $this->belongsTo(Transaction::class);

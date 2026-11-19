@@ -13,21 +13,24 @@ use Illuminate\Validation\ValidationException;
 
 class TransactionService
 {
-    /**
-     * @param  array{order_type: 'dine_in'|'takeaway', table_id?: int, items: array<int, array{product_id: int, quantity: int}>, amount_received: string}  $data
-     */
-    public function checkout(User $user, Branch $branch, array $data): Transaction
+    public function checkout(User $user, Branch $branch, CheckoutData $data): Transaction
     {
+        if (! $branch->is_active) {
+            throw ValidationException::withMessages([
+                'branch' => 'Cabang tidak aktif untuk transaksi baru.',
+            ]);
+        }
+
         return DB::transaction(function () use ($user, $branch, $data): Transaction {
             $products = Product::query()
-                ->whereKey(collect($data['items'])->pluck('product_id'))
+                ->whereKey(collect($data->items)->pluck('product_id'))
                 ->whereBelongsTo($branch)
                 ->where('is_active', true)
                 ->lockForUpdate()
                 ->get()
                 ->keyBy('id');
 
-            if ($products->count() !== count($data['items'])) {
+            if ($products->count() !== count($data->items)) {
                 throw ValidationException::withMessages([
                     'items' => 'Produk tidak tersedia untuk cabang ini.',
                 ]);
@@ -37,7 +40,7 @@ class TransactionService
             $subtotalInCents = 0;
             $items = [];
 
-            foreach ($data['items'] as $item) {
+            foreach ($data->items as $item) {
                 $product = $products->get($item['product_id']);
                 $priceInCents = $this->toCents($product->price);
                 $itemSubtotalInCents = $priceInCents * $item['quantity'];
@@ -52,7 +55,7 @@ class TransactionService
                 ];
             }
 
-            $amountReceivedInCents = $this->toCents($data['amount_received']);
+            $amountReceivedInCents = $this->toCents($data->amountReceived);
 
             if ($amountReceivedInCents < $subtotalInCents) {
                 throw ValidationException::withMessages([
@@ -65,7 +68,7 @@ class TransactionService
                 'user_id' => $user->id,
                 'table_id' => $diningTable?->id,
                 'invoice_number' => 'INV-'.Str::upper((string) Str::ulid()),
-                'order_type' => $data['order_type'],
+                'order_type' => $data->orderType,
                 'subtotal' => $this->fromCents($subtotalInCents),
                 'total' => $this->fromCents($subtotalInCents),
             ]);
@@ -87,17 +90,20 @@ class TransactionService
         });
     }
 
-    /**
-     * @param  array{order_type: 'dine_in'|'takeaway', table_id?: int}  $data
-     */
-    private function lockDiningTable(Branch $branch, array $data): ?DiningTable
+    private function lockDiningTable(Branch $branch, CheckoutData $data): ?DiningTable
     {
-        if ($data['order_type'] === 'takeaway') {
+        if ($data->orderType === 'takeaway') {
             return null;
         }
 
+        if ($data->tableId === null) {
+            throw ValidationException::withMessages([
+                'table_id' => 'Meja wajib dipilih untuk transaksi dine-in.',
+            ]);
+        }
+
         $diningTable = DiningTable::query()
-            ->whereKey($data['table_id'])
+            ->whereKey($data->tableId)
             ->whereBelongsTo($branch)
             ->lockForUpdate()
             ->first();
@@ -111,9 +117,9 @@ class TransactionService
         return $diningTable;
     }
 
-    private function toCents(string $amount): int
+    private function toCents(string|float|int $amount): int
     {
-        [$whole, $fraction] = array_pad(explode('.', $amount, 2), 2, '');
+        [$whole, $fraction] = array_pad(explode('.', (string) $amount, 2), 2, '');
 
         return ((int) $whole * 100) + (int) str_pad($fraction, 2, '0');
     }

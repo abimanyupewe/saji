@@ -39,6 +39,28 @@ class UserFactory extends Factory
         ];
     }
 
+    public function owner(): static
+    {
+        return $this->withRole('Owner');
+    }
+
+    public function admin(): static
+    {
+        return $this->withRole('Admin');
+    }
+
+    public function cashier(): static
+    {
+        return $this->withRole('Cashier');
+    }
+
+    public function withRole(string $role): static
+    {
+        return $this->state(fn (): array => [
+            'role_id' => Role::firstOrCreate(['name' => $role])->id,
+        ]);
+    }
+
     /**
      * Indicate that the model's email address should be unverified.
      */
