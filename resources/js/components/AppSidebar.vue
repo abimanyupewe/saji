@@ -1,8 +1,14 @@
 <script setup lang="ts">
 import { Link } from '@inertiajs/vue3';
-import { BookOpen, FolderGit2, LayoutGrid } from '@lucide/vue';
+import {
+    ChartColumn,
+    LayoutGrid,
+    ReceiptText,
+    ShoppingCart,
+    Store,
+    Users,
+} from '@lucide/vue';
 import AppLogo from '@/components/AppLogo.vue';
-import NavFooter from '@/components/NavFooter.vue';
 import NavMain from '@/components/NavMain.vue';
 import NavUser from '@/components/NavUser.vue';
 import {
@@ -15,26 +21,46 @@ import {
     SidebarMenuItem,
 } from '@/components/ui/sidebar';
 import { dashboard } from '@/routes';
+import { index as branchesIndex } from '@/routes/branches';
+import { index as posIndex } from '@/routes/pos';
+import { index as reportsIndex } from '@/routes/reports';
+import { index as transactionsIndex } from '@/routes/transactions';
+import { index as usersIndex } from '@/routes/users';
 import type { NavItem } from '@/types';
 
-const mainNavItems: NavItem[] = [
+const operationalNavItems: NavItem[] = [
     {
         title: 'Dashboard',
         href: dashboard(),
         icon: LayoutGrid,
     },
-];
-
-const footerNavItems: NavItem[] = [
     {
-        title: 'Repository',
-        href: 'https://github.com/laravel/vue-starter-kit',
-        icon: FolderGit2,
+        title: 'Kasir (POS)',
+        href: posIndex(),
+        icon: ShoppingCart,
     },
     {
-        title: 'Documentation',
-        href: 'https://laravel.com/docs/starter-kits#vue',
-        icon: BookOpen,
+        title: 'Transaksi',
+        href: transactionsIndex(),
+        icon: ReceiptText,
+    },
+    {
+        title: 'Laporan',
+        href: reportsIndex(),
+        icon: ChartColumn,
+    },
+];
+
+const adminNavItems: NavItem[] = [
+    {
+        title: 'Cabang',
+        href: branchesIndex(),
+        icon: Store,
+    },
+    {
+        title: 'Pengguna',
+        href: usersIndex(),
+        icon: Users,
     },
 ];
 </script>
@@ -53,12 +79,12 @@ const footerNavItems: NavItem[] = [
             </SidebarMenu>
         </SidebarHeader>
 
-        <SidebarContent>
-            <NavMain :items="mainNavItems" />
+        <SidebarContent class="gap-2">
+            <NavMain :items="operationalNavItems" label="Operasional" />
+            <NavMain :items="adminNavItems" label="Administrasi" />
         </SidebarContent>
 
         <SidebarFooter>
-            <NavFooter :items="footerNavItems" />
             <NavUser />
         </SidebarFooter>
     </Sidebar>
